@@ -55,6 +55,8 @@ main{padding-bottom:150px !important;}
 .reco-name{font-weight:750;letter-spacing:-0.01em;margin-bottom:3px;}
 .reco-desc{font-size:.85rem;color:var(--muted);margin:0 0 10px;line-height:1.4;}
 .reco-ratings{display:flex;flex-direction:column;gap:4px;}
+.reco-buy{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
+.reco-buy .price{font-weight:750;font-size:1.05rem;}
 .reco-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.78rem;color:var(--muted);}
 .stars{position:relative;display:inline-block;font-size:.95rem;line-height:1;letter-spacing:2px;color:color-mix(in srgb, var(--muted) 45%, transparent);}
 .stars::before{content:'★★★★★';position:absolute;inset:0;width:var(--pct);overflow:hidden;white-space:nowrap;color:var(--accent2);}
@@ -215,13 +217,14 @@ function renderRecommendation(){
   const prod = products.find(p=>p.id === recommendation.productId) || promos.find(p=>p.id === recommendation.productId);
   if(!prod){ el.innerHTML = ''; return; }
   const r = recommendation.ratings || {};
+  const qty = cart[prod.id] || 0;
   el.innerHTML = `
     <div class="reco-card">
       <div class="reco-badge">Recomendación</div>
       <div class="reco-body">
         ${prod.img ? `<img class="reco-img" src="${prod.img}" alt="${escapeHtml(prod.name)}">` : ''}
         <div class="reco-info">
-          <div class="reco-name">${escapeHtml(prod.name)}</div>
+          <div class="reco-name">${escapeHtml(prod.name)}${stockBadge(prod)}</div>
           <p class="reco-desc">${escapeHtml(recommendation.desc || '')}</p>
           <div class="reco-ratings">
             <div class="reco-row"><span>Amargor</span>${starsHTML(r.amargor)}</div>
@@ -230,6 +233,11 @@ function renderRecommendation(){
           </div>
         </div>
       </div>
+      <div class="reco-buy">
+        <div class="price">${fmt.format(prod.price)}</div>
+        ${qtyControls(prod, qty)}
+      </div>
+      ${capNote(prod, qty)}
     </div>`;
 }
 
@@ -336,6 +344,7 @@ function updateTotals(){
   document.getElementById('cart-total').textContent = t;
   document.getElementById('cart-total-2').textContent = t;
   updateWhatsAppLink();
+  renderRecommendation();
 }
 
 function updateWhatsAppLink(){
@@ -400,6 +409,12 @@ function buildWhatsAppMessage(){
 
 function openOverlay(id){ document.getElementById(id).classList.remove('hidden'); }
 function closeOverlay(id){ document.getElementById(id).classList.add('hidden'); }
+
+document.getElementById('reco-section').addEventListener('click', e=>{
+  const btn = e.target.closest('button[data-act]');
+  if(!btn) return;
+  changeQty(btn.dataset.id, btn.dataset.act === 'inc' ? 1 : -1);
+});
 
 document.getElementById('open-cart-btn').addEventListener('click', ()=>{ renderCartItems(); openOverlay('cart-overlay'); });
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click', e=>closeOverlay(e.target.dataset.close)));
